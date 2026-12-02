@@ -1,0 +1,8 @@
+# Credenciais e ambiente local (nunca commitar)
+.env
+
+# Repositórios clonados em runtime pelos containers
+apps/
+
+# Logs gerados pelos jobs Java/Cron
+logs/

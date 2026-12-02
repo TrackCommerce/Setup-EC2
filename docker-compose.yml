@@ -1,0 +1,136 @@
+name: trackcommerce
+
+services:
+  trackcommerce-bd:
+    image: mysql:8.0
+    container_name: trackcommerce-bd
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Defina MYSQL_ROOT_PASSWORD no .env}
+      MYSQL_DATABASE: ${DB_NAME:-TrackCommerce}
+      MYSQL_USER: ${DB_USER:-trackcommerce_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+    ports:
+      - "${BD_BIND_IP:-127.0.0.1}:${BD_EXTERNAL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./bd/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - trackcommerce-net
+
+  trackcommerce-web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: trackcommerce-web
+    restart: unless-stopped
+    depends_on:
+      trackcommerce-bd:
+        condition: service_healthy
+    ports:
+      - "${WEB_EXTERNAL_PORT:-80}:${APP_PORT:-3333}"
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      AMBIENTE_PROCESSO: ${AMBIENTE_PROCESSO:-producao}
+      APP_HOST: "0.0.0.0"
+      APP_PORT: ${APP_PORT:-3333}
+      AGENT_API_URL: ${AGENT_API_URL:-}
+      API_INTERNAL_KEY: ${API_INTERNAL_KEY:-}
+      # Conexão interna direta com o container do MySQL
+      DB_HOST: trackcommerce-bd
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_NAME:-TrackCommerce}
+      DB_USER: ${DB_USER:-trackcommerce_app}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+      # AWS S3 (Bucket Gold)
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_BUCKET: ${AWS_BUCKET:-}
+      AWS_BUCKET_GOLD: ${AWS_BUCKET_GOLD:-${AWS_BUCKET:-}}
+      AWS_GOLD_PREFIX: ${GOLD_PREFIX:-}
+      GOLD_PREFIX: ${GOLD_PREFIX:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      # Controle Git para clone inicial e atualização
+      WEB_GIT_REPO: ${WEB_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-Desenvolvimento.git}
+      WEB_GIT_BRANCH: ${WEB_GIT_BRANCH:-Teste}
+      WEB_AUTO_PULL: ${WEB_AUTO_PULL:-false}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes:
+      - ./apps/TrackCommerce-Desenvolvimento:/app
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - trackcommerce-net
+
+  trackcommerce-java:
+    build:
+      context: ./java
+      dockerfile: Dockerfile
+    container_name: trackcommerce-java
+    restart: unless-stopped
+    depends_on:
+      trackcommerce-bd:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      # Conexão interna direta com o container do MySQL (nomes esperados por codigo-log e codigo-relatorio)
+      DB_HOST: trackcommerce-bd
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-TrackCommerce}
+      DB_DATABASE: ${DB_NAME:-TrackCommerce}
+      DB_USER: ${DB_USER:-trackcommerce_app}
+      DB_PASS: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+      # Integrações Java (alertas e relatório mensal)
+      USAR_BANCO: ${USAR_BANCO:-true}
+      USAR_S3: ${USAR_S3:-true}
+      USAR_JIRA: ${USAR_JIRA:-false}
+      TELEMETRIA_MAX_MINUTOS: ${TELEMETRIA_MAX_MINUTOS:-9}
+      # AWS S3 (Bucket Gold)
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_BUCKET: ${AWS_BUCKET:-}
+      AWS_BUCKET_GOLD: ${AWS_BUCKET_GOLD:-${AWS_BUCKET:-}}
+      GOLD_PREFIX: ${GOLD_PREFIX:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      # Controle Git para clone inicial e atualização
+      JAVA_GIT_REPO: ${JAVA_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-Log.git}
+      JAVA_GIT_BRANCH: ${JAVA_GIT_BRANCH:-dev}
+      JAVA_AUTO_PULL: ${JAVA_AUTO_PULL:-false}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes:
+      - ./apps/TrackCommerce-Log:/opt/trackcommerce-log
+      - ./logs/java:/var/log/trackcommerce
+      - maven_repo:/root/.m2
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - trackcommerce-net
+
+volumes:
+  mysql_data:
+  maven_repo:
+
+networks:
+  trackcommerce-net:
+    driver: bridge
