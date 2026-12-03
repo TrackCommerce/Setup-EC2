@@ -369,23 +369,18 @@ BUCKET_BRONZE_PADRAO=""
 if ! eh_placeholder "${AWS_BUCKET_BRONZE:-}"; then
     BUCKET_BRONZE_PADRAO="${AWS_BUCKET_BRONZE}"
 fi
-AWS_BUCKET_BRONZE="$(perguntar "Nome do Bucket S3 Bronze (embutido no agente baixado pelo portal)" "$BUCKET_BRONZE_PADRAO")"
+AWS_BUCKET_BRONZE="$(perguntar "Nome do Bucket S3 Bronze (embutido no script-escrita.py baixado pelo portal)" "$BUCKET_BRONZE_PADRAO")"
 GOLD_PREFIX="$(perguntar "Prefixo interno no Bucket Gold (vazio se arquivos ficam na raiz)" "${GOLD_PREFIX:-}")"
 
-PADRAO_IAM="S"
-if [ -n "${AWS_ACCESS_KEY_ID:-}" ]; then
-    PADRAO_IAM="N"
-fi
-
-if perguntar_sim_nao "A EC2 possui IAM Role vinculada para o S3 (ex.: LabInstanceProfile)?" "$PADRAO_IAM"; then
+echo "      Credenciais AWS (usadas pelos containers e embutidas no script-escrita.py das instâncias):"
+if perguntar_sim_nao "Deseja informar AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e AWS_SESSION_TOKEN no .env?" "S"; then
+    AWS_ACCESS_KEY_ID="$(perguntar "AWS_ACCESS_KEY_ID" "${AWS_ACCESS_KEY_ID:-}")"
+    AWS_SECRET_ACCESS_KEY="$(perguntar_secreto "AWS_SECRET_ACCESS_KEY" "${AWS_SECRET_ACCESS_KEY:-}" "false")"
+    AWS_SESSION_TOKEN="$(perguntar_secreto "AWS_SESSION_TOKEN (AWS Academy / sessão temporária)" "${AWS_SESSION_TOKEN:-}" "false")"
+else
     AWS_ACCESS_KEY_ID=""
     AWS_SECRET_ACCESS_KEY=""
     AWS_SESSION_TOKEN=""
-else
-    echo "      Informe as credenciais AWS (AWS Academy / IAM User):"
-    AWS_ACCESS_KEY_ID="$(perguntar "AWS_ACCESS_KEY_ID" "${AWS_ACCESS_KEY_ID:-}")"
-    AWS_SECRET_ACCESS_KEY="$(perguntar_secreto "AWS_SECRET_ACCESS_KEY" "${AWS_SECRET_ACCESS_KEY:-}" "false")"
-    AWS_SESSION_TOKEN="$(perguntar_secreto "AWS_SESSION_TOKEN (opcional fora da AWS Academy)" "${AWS_SESSION_TOKEN:-}" "false")"
 fi
 
 # ----------------------------------------------------------------------
@@ -393,7 +388,7 @@ fi
 # ----------------------------------------------------------------------
 echo ""
 echo "--- [4/5] Motor de Alertas Java e Precificação Diária (Cron) ---"
-TELEMETRIA_MAX_MINUTOS="$(perguntar "Minutos sem telemetria para marcar Possível Downtime" "${TELEMETRIA_MAX_MINUTOS:-9}")"
+TELEMETRIA_MAX_MINUTOS="$(perguntar "Minutos sem telemetria para marcar Possível Downtime" "${TELEMETRIA_MAX_MINUTOS:-6}")"
 DEFAULT_VALUE_PER_ESTABLISHED="$(perguntar "Valor padrão por conexão ESTABLISHED em US$ (pricing.py)" "${DEFAULT_VALUE_PER_ESTABLISHED:-0.001}")"
 USAR_BANCO="true"
 USAR_S3="true"

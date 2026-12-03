@@ -54,7 +54,7 @@ services:
       DB_DATABASE: ${DB_NAME:-TrackCommerce}
       DB_USER: ${DB_USER:-trackcommerce_app}
       DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
-      # AWS S3 (Bucket Gold + Bucket Bronze para injeção no download do agente)
+      # AWS S3 (Bucket Gold + Bucket Bronze e credenciais para injeção no download do script-escrita.py)
       AWS_REGION: ${AWS_REGION:-us-east-1}
       AWS_BUCKET: ${AWS_BUCKET:-}
       AWS_BUCKET_GOLD: ${AWS_BUCKET_GOLD:-${AWS_BUCKET:-}}
@@ -102,7 +102,7 @@ services:
       USAR_BANCO: ${USAR_BANCO:-true}
       USAR_S3: ${USAR_S3:-true}
       USAR_JIRA: ${USAR_JIRA:-false}
-      TELEMETRIA_MAX_MINUTOS: ${TELEMETRIA_MAX_MINUTOS:-9}
+      TELEMETRIA_MAX_MINUTOS: ${TELEMETRIA_MAX_MINUTOS:-6}
       # AWS S3 (Bucket Gold)
       AWS_REGION: ${AWS_REGION:-us-east-1}
       AWS_BUCKET: ${AWS_BUCKET:-}
