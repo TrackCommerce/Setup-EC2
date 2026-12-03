@@ -337,6 +337,8 @@ WEB_GIT_REPO="${WEB_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-Des
 WEB_GIT_BRANCH="$(perguntar "Branch do TrackCommerce-Desenvolvimento" "${WEB_GIT_BRANCH:-Teste}")"
 JAVA_GIT_REPO="${JAVA_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-Log.git}"
 JAVA_GIT_BRANCH="$(perguntar "Branch do TrackCommerce-Log (Java)" "${JAVA_GIT_BRANCH:-dev}")"
+CAPTURA_GIT_REPO="${CAPTURA_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-Captura.git}"
+CAPTURA_GIT_BRANCH="$(perguntar "Branch do TrackCommerce-Captura (pricing.py)" "${CAPTURA_GIT_BRANCH:-dev}")"
 
 if perguntar_sim_nao "Os repositórios no GitHub são privados (precisam de GITHUB_TOKEN)?" "N"; then
     GITHUB_TOKEN="$(perguntar_secreto "GitHub Personal Access Token (GITHUB_TOKEN)" "${GITHUB_TOKEN:-}" "false")"
@@ -382,11 +384,12 @@ else
 fi
 
 # ----------------------------------------------------------------------
-# 4. MOTOR DE ALERTAS JAVA
+# 4. MOTOR DE ALERTAS JAVA E PRECIFICAÇÃO DIÁRIA (PRICING)
 # ----------------------------------------------------------------------
 echo ""
-echo "--- [4/5] Motor de Alertas Java (Cron 1 em 1 minuto) ---"
+echo "--- [4/5] Motor de Alertas Java e Precificação Diária (Cron) ---"
 TELEMETRIA_MAX_MINUTOS="$(perguntar "Minutos sem telemetria para marcar Possível Downtime" "${TELEMETRIA_MAX_MINUTOS:-9}")"
+DEFAULT_VALUE_PER_ESTABLISHED="$(perguntar "Valor padrão por conexão ESTABLISHED em US$ (pricing.py)" "${DEFAULT_VALUE_PER_ESTABLISHED:-0.001}")"
 USAR_BANCO="true"
 USAR_S3="true"
 
@@ -455,6 +458,12 @@ USAR_BANCO=${USAR_BANCO}
 USAR_S3=${USAR_S3}
 USAR_JIRA=${USAR_JIRA}
 TELEMETRIA_MAX_MINUTOS=${TELEMETRIA_MAX_MINUTOS}
+
+# Precificação Diária Python (pricing.py)
+CAPTURA_GIT_REPO=${CAPTURA_GIT_REPO}
+CAPTURA_GIT_BRANCH=${CAPTURA_GIT_BRANCH}
+CAPTURA_AUTO_PULL=${CAPTURA_AUTO_PULL:-false}
+DEFAULT_VALUE_PER_ESTABLISHED=${DEFAULT_VALUE_PER_ESTABLISHED}
 
 # GitHub Token (opcional)
 GITHUB_TOKEN=${GITHUB_TOKEN}

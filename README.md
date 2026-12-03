@@ -1,12 +1,13 @@
 # TrackCommerce — Setup EC2 (Docker Compose)
 
-Ambiente containerizado pronto para subir a plataforma **TrackCommerce** em uma instância **AWS EC2 (Ubuntu 22.04/24.04)** com 3 containers integrados em rede interna (`trackcommerce-net`):
+Ambiente containerizado pronto para subir a plataforma **TrackCommerce** em uma instância **AWS EC2 (Ubuntu 22.04/24.04)** com 4 containers integrados em rede interna (`trackcommerce-net`):
 
 | Container | Tecnologia | Função |
 | --- | --- | --- |
 | `trackcommerce-bd` | MySQL 8.0 | Banco `TrackCommerce` persistente em volume, inicializado com `Script_BD2.sql` |
 | `trackcommerce-web` | Node.js 20 + Git | Portal Web + API Express (porta `80 -> 3333`), conectado ao `trackcommerce-bd` |
 | `trackcommerce-java` | JDK 21 + Maven + Cron | Motor de alertas (`* * * * *`, 1 em 1 min) + Relatório mensal PDF (`0 2 1 * *`, dia 1º às 02:00 BRT) |
+| `trackcommerce-pricing` | Python 3.12 + Cron | Precificação diária `pricing.py` (`0 0 * * *`, todo dia às 00:00:00 BRT) em RAM sobre o Bucket Gold |
 
 ---
 
@@ -51,6 +52,12 @@ Os repositórios são clonados automaticamente na primeira execução dentro de 
   # ou apontando para outra branch (ex.: dev, onde está o codigo-relatorio antes do merge em Teste):
   ./atualizar-java.sh dev
   ```
+- **Atualizar Precificação Diária Python (`git pull` do `pricing.py`):**
+  ```bash
+  ./atualizar-pricing.sh
+  # ou apontando para outra branch:
+  ./atualizar-pricing.sh main
+  ```
 - **Se precisar atualizar credenciais (ex.: novas chaves da AWS Academy, token do Jira ou Webhook do Slack):**
   ```bash
   ./configurar-credenciais.sh
@@ -83,6 +90,13 @@ docker exec trackcommerce-java /usr/local/bin/run-relatorio.sh --mes 2026-11
 
 # Rodar um ciclo de alertas manualmente
 docker exec trackcommerce-java /usr/local/bin/run-alertas.sh
+
+# Logs do cron de precificação diária (todo dia às 00:00:00 BRT)
+tail -f logs/pricing/pricing.log
+
+# Rodar a precificação diária manualmente (para teste ou data específica)
+docker exec trackcommerce-pricing /usr/local/bin/run-pricing.sh
+docker exec trackcommerce-pricing /usr/local/bin/run-pricing.sh --date 2026-12-02
 ```
 
 ---
@@ -91,14 +105,14 @@ docker exec trackcommerce-java /usr/local/bin/run-alertas.sh
 
 Mesmo com o Docker Compose automatizado, alguns itens externos ao container dependem da sua conta AWS e dos seus repositórios:
 
-1. **Security Group da EC2 (Firewall AWS):**
+1. **Security Group / IAM da EC2 (AWS):**
    - Liberar entrada **TCP 80** (`0.0.0.0/0`) para acesso ao portal Web e para os agentes coletores chamarem a API (`AGENT_API_URL`).
    - Manter **TCP 22** (SSH) restrito ao seu IP.
    - **Não** abrir a porta **3306** publicamente (o MySQL já está isolado em `127.0.0.1:3306`; se precisar usar MySQL Workbench, conecte via túnel SSH).
-2. **Conexão com o S3 (Bucket Gold):**
+2. **Conexão com o S3 (Bucket Gold) e AWS Price List API:**
    - Preencher `AWS_BUCKET` e `AWS_BUCKET_GOLD` (e `GOLD_PREFIX`, caso os arquivos não fiquem na raiz do bucket) no `.env`.
    - **Autenticação AWS:**
-     - **Com IAM Role vinculada à EC2 (recomendado):** anexe uma Role com permissão `s3:GetObject`, `s3:PutObject` e `s3:ListBucket` no Bucket Gold (na AWS Academy, use `LabInstanceProfile`) e deixe `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_SESSION_TOKEN` vazios no `.env`.
+     - **Com IAM Role vinculada à EC2 (recomendado):** anexe uma Role com permissão `s3:GetObject`, `s3:PutObject`, `s3:ListBucket` no Bucket Gold e `pricing:GetProducts` (para o `pricing.py`) — na AWS Academy, use `LabInstanceProfile` — e deixe `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_SESSION_TOKEN` vazios no `.env`.
      - **Sem IAM Role (chaves temporárias AWS Academy):** cole `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_SESSION_TOKEN` no `.env` e execute `docker compose up -d` sempre que a sessão do Learner Lab expirar.
 3. **Variáveis de Segurança e Integração no `.env`:**
    - Trocar `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD` e `API_INTERNAL_KEY` (usar a mesma `API_INTERNAL_KEY` configurada na **AWS Lambda do ETL** para a rota `/agente/resolver-instancia`).

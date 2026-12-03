@@ -10,7 +10,7 @@ set -euo pipefail
 #   3. Instala dependências (git, curl, openssl, Docker Engine, Docker Compose v2).
 #   4. Configura fuso horário (America/Sao_Paulo) e prepara /home/trackcommerce/setup-EC2.
 #   5. Executa o assistente interativo pedindo credenciais (BD, AWS S3, GitHub, Jira, Slack).
-#   6. Sobe os 3 containers (BD, Web, Java+Cron) como usuário `trackcommerce`.
+#   6. Sobe os 4 containers (BD, Web, Java+Cron, Pricing+Cron) como usuário `trackcommerce`.
 #   7. Aplica automaticamente as credenciais do Jira/Slack na tabela `integracao` do MySQL.
 #
 # Uso:
@@ -182,16 +182,19 @@ if [ "$ORIGEM_DIR" != "$DESTINO_DIR" ]; then
     cp -a "${ORIGEM_DIR}/." "$DESTINO_DIR/"
 fi
 
-mkdir -p "${DESTINO_DIR}/apps" "${DESTINO_DIR}/logs/java"
+mkdir -p "${DESTINO_DIR}/apps" "${DESTINO_DIR}/logs/java" "${DESTINO_DIR}/logs/pricing"
 chmod +x "${DESTINO_DIR}/setup-ec2.sh" \
          "${DESTINO_DIR}/configurar-credenciais.sh" \
          "${DESTINO_DIR}/atualizar-web.sh" \
          "${DESTINO_DIR}/atualizar-java.sh" \
+         "${DESTINO_DIR}/atualizar-pricing.sh" \
          "${DESTINO_DIR}/bd/init/02-permissoes.sh" \
          "${DESTINO_DIR}/web/entrypoint.sh" \
          "${DESTINO_DIR}/java/entrypoint.sh" \
          "${DESTINO_DIR}/java/run-alertas.sh" \
-         "${DESTINO_DIR}/java/run-relatorio.sh"
+         "${DESTINO_DIR}/java/run-relatorio.sh" \
+         "${DESTINO_DIR}/pricing/entrypoint.sh" \
+         "${DESTINO_DIR}/pricing/run-pricing.sh"
 
 # 6. Assistente interativo de credenciais (BD, AWS S3, Git, Jira, Slack)
 echo "[6/8] Configurando credenciais e variáveis de ambiente..."
@@ -242,6 +245,8 @@ echo "Comandos úteis (já como usuário '${USUARIO_APP}'):"
 echo "  ./configurar-credenciais.sh      # Atualizar chaves AWS Academy, Jira, Slack ou senhas"
 echo "  ./atualizar-web.sh               # git pull + npm install + restart da Web"
 echo "  ./atualizar-java.sh              # git pull + mvn package dos JARs Java"
+echo "  ./atualizar-pricing.sh           # git pull do pricing.py (TrackCommerce-Captura)"
 echo "  docker compose ps"
 echo "  docker compose logs -f trackcommerce-web"
 echo "  tail -f logs/java/alertas.log"
+echo "  tail -f logs/pricing/pricing.log"

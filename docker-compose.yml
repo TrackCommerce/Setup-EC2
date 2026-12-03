@@ -127,6 +127,54 @@ services:
     networks:
       - trackcommerce-net
 
+  trackcommerce-pricing:
+    build:
+      context: ./pricing
+      dockerfile: Dockerfile
+    container_name: trackcommerce-pricing
+    restart: unless-stopped
+    depends_on:
+      trackcommerce-bd:
+        condition: service_healthy
+      trackcommerce-web:
+        condition: service_started
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      # Consulta instâncias/taxas via rede interna Docker (fallback direto ao MySQL abaixo)
+      API_BASE_URL: ${PRICING_API_BASE_URL:-http://trackcommerce-web:${APP_PORT:-3333}}
+      API_INTERNAL_KEY: ${API_INTERNAL_KEY:-}
+      API_TIMEOUT_S: ${API_TIMEOUT_S:-8}
+      DB_HOST: trackcommerce-bd
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-TrackCommerce}
+      DB_DATABASE: ${DB_NAME:-TrackCommerce}
+      DB_USER: ${DB_USER:-trackcommerce_app}
+      DB_PASS: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+      # AWS S3 (Bucket Gold) e parâmetro padrão de precificação
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_BUCKET_GOLD: ${AWS_BUCKET_GOLD:-${AWS_BUCKET:-}}
+      GOLD_PREFIX: ${GOLD_PREFIX:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      DEFAULT_VALUE_PER_ESTABLISHED: ${DEFAULT_VALUE_PER_ESTABLISHED:-0.001}
+      # Controle Git para clone inicial e atualização
+      CAPTURA_GIT_REPO: ${CAPTURA_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-Captura.git}
+      CAPTURA_GIT_BRANCH: ${CAPTURA_GIT_BRANCH:-dev}
+      CAPTURA_AUTO_PULL: ${CAPTURA_AUTO_PULL:-false}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes:
+      - ./apps/TrackCommerce-Captura:/opt/trackcommerce-captura
+      - ./logs/pricing:/var/log/trackcommerce
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - trackcommerce-net
+
 volumes:
   mysql_data:
   maven_repo:
