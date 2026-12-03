@@ -204,31 +204,29 @@ INSERT INTO `integracao` (`id_integracao`, `codigo_api`,`jira_email`, `fk_empres
 (2, 'JIRA-API-KEY-MERCADORAPIDO-44123','enzo.martelozzo@sptech.school', 3, 'https://trackcommerce.atlassian.net', 'NOV'),
 (3, 'JIRA-API-KEY-BORACOMPRAR-77211','enzo.martelozzo@sptech.school', 4, 'https://trackcommerce.atlassian.net', 'NOV');
 
-INSERT INTO `instancia` (`id_instancia`, `fk_empresa`, `nome`, `identificador`, `valor_por_established`, `ativo`) VALUES
-(1, 2, 'VM Producao Web', 'ef7050f0-9d76-49ff-ae93-a7b5581ff629', 0.001, 1),
-(2, 2, 'VM Banco de Dados', 'lojacerta-prod-db-01', 0.001, 1),
-(3, 3, 'VM Producao Web', 'mercadorapido-prod-web-01', 0.001, 1),
-(4, 3, 'VM Cache/Redis', 'mercadorapido-prod-cache-01', 0.001, 1),
-(5, 4, 'VM Producao Web', 'boracomprar-prod-web-01', 0.001, 1);
+-- Instâncias reais são cadastradas automaticamente via agente (POST /agente/ativar),
+-- sem instâncias mockadas pré-inseridas.
 
 INSERT INTO `componente` (`id_componente`, `nome`, `metrica`, `unidade_medida`, `alerta_moderado_padrao`, `alerta_critico_padrao`) VALUES
-(1, 'CPU', 'Uso de Processador', '%', 70.00, 85.00),
-(2, 'Memoria RAM', 'Consumo de Memoria', '%', 75.00, 90.00),
-(3, 'Armazenamento', 'Espaco em Disco', '%', 70.00, 80.00),
-(4, 'Leitura de Disco', 'Taxa de Leitura', 'MB/s', 50.00, 100.00),
-(5, 'Escrita de Disco', 'Taxa de Escrita', 'MB/s', 50.00, 100.00),
-(6, 'Rede - Download', 'Banda de Download', 'Mbps', 500.00, 1000.00),
-(7, 'Rede - Upload', 'Banda de Upload', 'Mbps', 500.00, 1000.00),
-(8, 'Latencia API Pagamento', 'Tempo de Resposta', 'ms', 500.00, 1000.00);
-
-INSERT INTO `instancia_componente` (`fk_instancia`, `fk_componente`, `alerta_moderado`, `alerta_critico`, `ativo`) VALUES
-(1, 1, 70.00, 85.00, 1),
-(1, 2, 75.00, 90.00, 1),
-(2, 3, 70.00, 80.00, 1),
-(3, 1, 70.00, 85.00, 1),
-(3, 8, 500.00, 1000.00, 1),
-(4, 2, 75.00, 90.00, 1),
-(5, 1, 70.00, 85.00, 1);
+(1,  'CPU',                             'Uso de Processador',    '%',         70.00,   85.00),
+(2,  'Memoria RAM',                     'Consumo de Memoria',    '%',         70.00,   85.00),
+(3,  'Armazenamento',                   'Espaco em Disco',       '%',         70.00,   80.00),
+(4,  'Leitura de Disco',                'Taxa de Leitura',       'MB/s',      50.00,  100.00),
+(5,  'Escrita de Disco',                'Taxa de Escrita',       'MB/s',      50.00,  100.00),
+(6,  'Rede - Download',                 'Volume de Download',    'MB/m',     100.00,  150.00),
+(7,  'Rede - Upload',                   'Volume de Upload',      'MB/m',     100.00,  150.00),
+(8,  'Rede - Ping Externo',             'Latencia Rota Externa', 'ms',       100.00,  250.00),
+(9,  'CPU - Load Average',              'Load Average (1m)',     'load',       2.00,    4.00),
+(10, 'CPU - IOwait',                    'Espera de I/O',         '%',          7.00,   15.00),
+(11, 'Memoria Swap',                    'Uso de Swap',           '%',         50.00,   80.00),
+(12, 'Swap - Paginacao',                'Taxa de Swap-Out',      'MB/s',       1.00,    5.00),
+(13, 'Disco - Latencia',                'Latencia de Disco',     'ms',        20.00,   50.00),
+(14, 'Disco - IOPS',                    'Operacoes por Segundo', 'IOPS',     500.00, 1000.00),
+(15, 'Rede - Conexoes ESTABLISHED',     'Conexoes Ativas',       '%',         60.00,   40.00),
+(16, 'Rede - Perda de Pacotes Local',   'Perda de Pacotes Interna', 'pacotes', 5.00,   20.00),
+(17, 'Rede - Perda de Pacotes Externa', 'Perda de Pacotes Externa', 'pacotes', 1.00,    3.00),
+(18, 'Rede - Pacotes Download',         'Pacotes Recebidos',     'mil pct/m',500.00, 1000.00),
+(19, 'Rede - Pacotes Upload',           'Pacotes Enviados',      'mil pct/m',500.00, 1000.00);
 
 -- =====================================================
 -- CONSULTA DE VERIFICAÇÃO OTIMIZADA
