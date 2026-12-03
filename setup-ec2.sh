@@ -185,6 +185,7 @@ fi
 mkdir -p "${DESTINO_DIR}/apps" "${DESTINO_DIR}/logs/java" "${DESTINO_DIR}/logs/pricing"
 chmod +x "${DESTINO_DIR}/setup-ec2.sh" \
          "${DESTINO_DIR}/configurar-credenciais.sh" \
+         "${DESTINO_DIR}/atualizar-bd-schema.sh" \
          "${DESTINO_DIR}/atualizar-web.sh" \
          "${DESTINO_DIR}/atualizar-java.sh" \
          "${DESTINO_DIR}/atualizar-pricing.sh" \
@@ -208,6 +209,12 @@ elif [ ! -f "${DESTINO_DIR}/.env" ]; then
     echo "      [AVISO] Modo não interativo: ${DESTINO_DIR}/.env criado a partir do .env.example."
 else
     echo "      Arquivo ${DESTINO_DIR}/.env já existe e será preservado."
+fi
+
+# Sincronizar schema inicial do MySQL direto do GitHub (TrackCommerce-BD) antes de subir os containers
+echo "      Sincronizando schema do banco de dados a partir do GitHub (TrackCommerce-BD)..."
+if ! bash "${DESTINO_DIR}/atualizar-bd-schema.sh"; then
+    echo "      [AVISO] Não foi possível baixar o schema do GitHub; mantendo ${DESTINO_DIR}/bd/init/01-schema.sql local."
 fi
 
 chown -R "${USUARIO_APP}:${USUARIO_APP}" "$DESTINO_DIR"
@@ -243,6 +250,7 @@ echo "  cd ${DESTINO_DIR}"
 echo ""
 echo "Comandos úteis (já como usuário '${USUARIO_APP}'):"
 echo "  ./configurar-credenciais.sh      # Atualizar chaves AWS Academy, Jira, Slack ou senhas"
+echo "  ./atualizar-bd-schema.sh         # git pull do Script_BD2.sql (TrackCommerce-BD) para bd/init/"
 echo "  ./atualizar-web.sh               # git pull + npm install + restart da Web"
 echo "  ./atualizar-java.sh              # git pull + mvn package dos JARs Java"
 echo "  ./atualizar-pricing.sh           # git pull do pricing.py (TrackCommerce-Captura)"

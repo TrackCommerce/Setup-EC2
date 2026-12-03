@@ -333,6 +333,9 @@ else
     API_INTERNAL_KEY="$(perguntar_secreto "Chave interna da API (API_INTERNAL_KEY usada pela Lambda ETL)" "${API_INTERNAL_KEY}" "false")"
 fi
 
+BD_GIT_REPO="${BD_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-BD.git}"
+BD_GIT_BRANCH="$(perguntar "Branch do TrackCommerce-BD (schema SQL)" "${BD_GIT_BRANCH:-dev}")"
+BD_SCHEMA_FILE="${BD_SCHEMA_FILE:-Script_BD2.sql}"
 WEB_GIT_REPO="${WEB_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-Desenvolvimento.git}"
 WEB_GIT_BRANCH="$(perguntar "Branch do TrackCommerce-Desenvolvimento" "${WEB_GIT_BRANCH:-Teste}")"
 JAVA_GIT_REPO="${JAVA_GIT_REPO:-https://github.com/TrackCommerce/TrackCommerce-Log.git}"
@@ -439,6 +442,9 @@ DB_USER=${DB_USER}
 DB_PASSWORD=${DB_PASSWORD}
 BD_BIND_IP=${BD_BIND_IP}
 BD_EXTERNAL_PORT=${BD_EXTERNAL_PORT}
+BD_GIT_REPO=${BD_GIT_REPO}
+BD_GIT_BRANCH=${BD_GIT_BRANCH}
+BD_SCHEMA_FILE=${BD_SCHEMA_FILE}
 
 # Aplicação Web Node.js/Express
 AMBIENTE_PROCESSO=${AMBIENTE_PROCESSO}
