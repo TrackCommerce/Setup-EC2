@@ -54,10 +54,11 @@ services:
       DB_DATABASE: ${DB_NAME:-TrackCommerce}
       DB_USER: ${DB_USER:-trackcommerce_app}
       DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
-      # AWS S3 (Bucket Gold)
+      # AWS S3 (Bucket Gold + Bucket Bronze para injeção no download do agente)
       AWS_REGION: ${AWS_REGION:-us-east-1}
       AWS_BUCKET: ${AWS_BUCKET:-}
       AWS_BUCKET_GOLD: ${AWS_BUCKET_GOLD:-${AWS_BUCKET:-}}
+      AWS_BUCKET_BRONZE: ${AWS_BUCKET_BRONZE:-}
       AWS_GOLD_PREFIX: ${GOLD_PREFIX:-}
       GOLD_PREFIX: ${GOLD_PREFIX:-}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}

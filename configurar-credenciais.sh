@@ -365,6 +365,11 @@ elif ! eh_placeholder "${AWS_BUCKET:-}"; then
 fi
 AWS_BUCKET="$(perguntar "Nome do Bucket S3 Gold" "$BUCKET_PADRAO")"
 AWS_BUCKET_GOLD="$AWS_BUCKET"
+BUCKET_BRONZE_PADRAO=""
+if ! eh_placeholder "${AWS_BUCKET_BRONZE:-}"; then
+    BUCKET_BRONZE_PADRAO="${AWS_BUCKET_BRONZE}"
+fi
+AWS_BUCKET_BRONZE="$(perguntar "Nome do Bucket S3 Bronze (embutido no agente baixado pelo portal)" "$BUCKET_BRONZE_PADRAO")"
 GOLD_PREFIX="$(perguntar "Prefixo interno no Bucket Gold (vazio se arquivos ficam na raiz)" "${GOLD_PREFIX:-}")"
 
 PADRAO_IAM="S"
@@ -468,10 +473,11 @@ DEFAULT_VALUE_PER_ESTABLISHED=${DEFAULT_VALUE_PER_ESTABLISHED}
 # GitHub Token (opcional)
 GITHUB_TOKEN=${GITHUB_TOKEN}
 
-# AWS S3 (Bucket Gold)
+# AWS S3 (Buckets Gold e Bronze)
 AWS_REGION=${AWS_REGION}
 AWS_BUCKET=${AWS_BUCKET}
 AWS_BUCKET_GOLD=${AWS_BUCKET_GOLD}
+AWS_BUCKET_BRONZE=${AWS_BUCKET_BRONZE}
 GOLD_PREFIX=${GOLD_PREFIX}
 AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
 AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
