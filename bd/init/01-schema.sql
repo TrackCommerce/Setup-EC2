@@ -179,17 +179,16 @@ INSERT INTO `cargo` (`id_cargo`, `nome_cargo`, `nivel`) VALUES
 (2, 'Analista de Infraestrutura', 'Medio'),
 (3, 'Suporte Tecnico', 'Baixo');
 
+-- Permissões alinhadas aos IDs consumidos pelo front-end (sidebar.js, permissoes.html, selecionar-servidor.js)
 INSERT INTO `permissao` (`id_permissao`, `nome_permissao`) VALUES
-(1, 'gerenciar_usuarios'),
-(2, 'gerenciar_instancias'),
-(3, 'visualizar_dashboard'),
-(4, 'visualizar_historico_alertas'),
-(5, 'gerenciar_parametros_monitoramento');
+(1, 'visualizar_dashboard'),
+(2, 'editar_servidores'),
+(3, 'cadastrar_servidores');
 
 INSERT INTO `cargo_permissao` (`fk_cargo`, `fk_permissao`) VALUES
-(1, 1), (1, 2), (1, 3), (1, 4), (1, 5),
-(2, 2), (2, 3), (2, 4), (2, 5),
-(3, 3), (3, 4);
+(1, 1), (1, 2), (1, 3),
+(2, 1), (2, 2),
+(3, 1);
 
 INSERT INTO `usuario` (`id_usuario`, `nome`, `email`, `senha`, `celular`, `fk_empresa`, `fk_cargo`) VALUES
 (1, 'Enzo Martelozzo', 'enzo.martelozzo@sptech.school', '2178706529846735', NULL, 1, 1),
