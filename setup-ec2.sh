@@ -185,6 +185,7 @@ fi
 mkdir -p "${DESTINO_DIR}/apps" "${DESTINO_DIR}/logs/java" "${DESTINO_DIR}/logs/pricing"
 chmod +x "${DESTINO_DIR}/setup-ec2.sh" \
          "${DESTINO_DIR}/configurar-credenciais.sh" \
+         "${DESTINO_DIR}/atualizar-aws.sh" \
          "${DESTINO_DIR}/atualizar-bd-schema.sh" \
          "${DESTINO_DIR}/atualizar-web.sh" \
          "${DESTINO_DIR}/atualizar-java.sh" \
@@ -250,6 +251,7 @@ echo "  sudo su - ${USUARIO_APP}"
 echo "  cd ${DESTINO_DIR}"
 echo ""
 echo "Comandos úteis (já como usuário '${USUARIO_APP}'):"
+echo "  ./atualizar-aws.sh               # Atualizar somente chaves AWS Academy (.env + recarregar containers)"
 echo "  ./configurar-credenciais.sh      # Atualizar chaves AWS Academy, Jira, Slack ou senhas"
 echo "  ./atualizar-bd-schema.sh         # git pull do Script_BD2.sql (TrackCommerce-BD) para bd/init/"
 echo "  ./atualizar-web.sh               # git pull + npm install + restart da Web"
