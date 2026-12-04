@@ -103,6 +103,24 @@ eh_placeholder() {
     esac
 }
 
+normalizar_url_api() {
+    local v
+    v="$(escapar_env "${1:-}")"
+    v="${v#"${v%%[![:space:]]*}"}"
+    v="${v%"${v##*[![:space:]]}"}"
+    while [[ "$v" == */ ]]; do
+        v="${v%/}"
+    done
+    [ -z "$v" ] && return 0
+    if [[ ! "$v" =~ ^[a-zA-Z][a-zA-Z0-9+.-]*:// ]]; then
+        while [[ "$v" == /* ]]; do
+            v="${v#/}"
+        done
+        v="http://${v}"
+    fi
+    printf '%s' "$v"
+}
+
 detectar_ip_publico_ec2() {
     local token ip
     token="$(curl -fsS --connect-timeout 2 -X PUT 'http://169.254.169.254/latest/api/token' \
@@ -390,10 +408,10 @@ if eh_placeholder "${AGENT_API_URL:-}"; then
         IP_SUGERIDO="http://SEU_IP_PUBLICO_EC2"
     fi
 else
-    IP_SUGERIDO="$AGENT_API_URL"
+    IP_SUGERIDO="$(normalizar_url_api "$AGENT_API_URL")"
 fi
 
-AGENT_API_URL="$(perguntar "URL pública da API para os agentes coletores" "$IP_SUGERIDO")"
+AGENT_API_URL="$(normalizar_url_api "$(perguntar "URL pública da API para os agentes coletores" "$IP_SUGERIDO")")"
 
 CHAVE_LAMBDA_GERADA="false"
 if eh_placeholder "${API_INTERNAL_KEY:-}"; then
