@@ -199,10 +199,8 @@ INSERT INTO `usuario` (`id_usuario`, `nome`, `email`, `senha`, `celular`, `fk_em
 (6, 'Gabriel Teixeira', 'gabriel.teixeira@boracomprar.com', '2178706529846735', '21995556666', 4, 1),
 (7, 'Helena Vasconcelos', 'helena.vasconcelos@boracomprar.com', '2178706529846735', '21996667777', 4, 2);
 
-INSERT INTO `integracao` (`id_integracao`, `codigo_api`,`jira_email`, `fk_empresa`, `jira_url`, `jira_project_key`) VALUES
-(1, 'JIRA-API-KEY-LOJACERTA-89213','enzo.martelozzo@sptech.school' ,2, 'https://trackcommerce.atlassian.net', 'NOV'),
-(2, 'JIRA-API-KEY-MERCADORAPIDO-44123','enzo.martelozzo@sptech.school', 3, 'https://trackcommerce.atlassian.net', 'NOV'),
-(3, 'JIRA-API-KEY-BORACOMPRAR-77211','enzo.martelozzo@sptech.school', 4, 'https://trackcommerce.atlassian.net', 'NOV');
+-- Integrações Jira/Slack são inseridas apenas quando o administrador informa o token real
+-- no assistente de configuração (configurar-credenciais.sh), sem credenciais mockadas pré-inseridas.
 
 -- Instâncias reais são cadastradas automaticamente via agente (POST /agente/ativar),
 -- sem instâncias mockadas pré-inseridas.

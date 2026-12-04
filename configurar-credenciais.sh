@@ -199,6 +199,14 @@ aguardar_bd_saudavel() {
     return 1
 }
 
+eh_token_jira_invalido() {
+    local v="${1:-}"
+    case "$v" in
+        ""|JIRA-API-KEY-*|troque_esta_*|SEU_TOKEN_*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 aplicar_integracao_jira_mysql() {
     local arquivo_jira="$1"
     if [ ! -f "$arquivo_jira" ]; then
@@ -208,6 +216,11 @@ aplicar_integracao_jira_mysql() {
     # shellcheck disable=SC1090
     source "$arquivo_jira"
     if [ "${CONFIGURAR_JIRA_BD:-false}" != "true" ]; then
+        return 0
+    fi
+
+    if eh_token_jira_invalido "${JIRA_TOKEN_BD:-}" || [ -z "${JIRA_URL_BD:-}" ] || [ -z "${JIRA_EMAIL_BD:-}" ] || [ -z "${JIRA_PROJECT_KEY_BD:-}" ]; then
+        echo "[JIRA/SLACK AVISO] Credenciais reais do Jira incompletas ou ausentes; nenhum registro inserido na tabela 'integracao'."
         return 0
     fi
 
@@ -454,19 +467,27 @@ JIRA_PROJECT_KEY_BD=""
 SLACK_WEBHOOK_BD=""
 JIRA_ALVO_EMPRESA="todas"
 
-if perguntar_sim_nao "Deseja configurar credenciais do Jira e/ou Slack agora?" "S"; then
-    CONFIGURAR_JIRA_BD="true"
+if perguntar_sim_nao "Deseja configurar credenciais reais do Jira e/ou Slack agora?" "S"; then
     JIRA_URL_BD="$(perguntar "URL do Jira" "https://trackcommerce.atlassian.net")"
     JIRA_EMAIL_BD="$(perguntar "E-mail da conta Jira" "")"
-    JIRA_TOKEN_BD="$(perguntar_secreto "Token de API do Jira (codigo_api)" "" "false")"
+    JIRA_TOKEN_BD="$(perguntar_secreto "Token de API real do Jira (codigo_api)" "" "false")"
+    echo "      Token Jira recebido (${#JIRA_TOKEN_BD} caracteres)."
     JIRA_PROJECT_KEY_BD="$(perguntar "Chave do projeto no Jira (project key)" "NOV")"
     SLACK_WEBHOOK_BD="$(perguntar "URL do Slack Webhook (opcional — Enter para pular)" "")"
     JIRA_ALVO_EMPRESA="$(perguntar "Aplicar para 'todas' as empresas clientes ou ID específico (ex.: 2)" "todas")"
 
-    if perguntar_sim_nao "Ativar abertura real de chamados no Jira (USAR_JIRA=true)?" "S"; then
-        USAR_JIRA="true"
-    else
+    if eh_token_jira_invalido "$JIRA_TOKEN_BD" || [ -z "$JIRA_URL_BD" ] || [ -z "$JIRA_EMAIL_BD" ] || [ -z "$JIRA_PROJECT_KEY_BD" ]; then
+        echo "      [AVISO] URL, e-mail, project key ou token real do Jira não informado."
+        echo "              Nenhum dado será inserido na tabela 'integracao' (USAR_JIRA=false)."
+        CONFIGURAR_JIRA_BD="false"
         USAR_JIRA="false"
+    else
+        CONFIGURAR_JIRA_BD="true"
+        if perguntar_sim_nao "Ativar abertura real de chamados no Jira (USAR_JIRA=true)?" "S"; then
+            USAR_JIRA="true"
+        else
+            USAR_JIRA="false"
+        fi
     fi
 else
     USAR_JIRA="${USAR_JIRA:-false}"
