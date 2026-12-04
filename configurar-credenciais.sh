@@ -128,6 +128,9 @@ perguntar() {
         read -r -p "${prompt}: " resposta </dev/tty
     fi
     resposta="$(escapar_env "$resposta")"
+    # Remove espaços extras nas extremidades para evitar falhas acidentais ao colar valores
+    resposta="${resposta#"${resposta%%[![:space:]]*}"}"
+    resposta="${resposta%"${resposta##*[![:space:]]}"}"
     if [ -z "$resposta" ]; then
         printf '%s' "$padrao"
     else
@@ -235,6 +238,11 @@ aplicar_integracao_jira_mysql() {
     fi
 
     local db_nome="${DB_NAME:-TrackCommerce}"
+    if [[ ! "$db_nome" =~ ^[A-Za-z0-9_]+$ ]]; then
+        echo "[ERRO] DB_NAME inválido: '${db_nome}'."
+        return 1
+    fi
+
     local url_sql email_sql token_sql proj_sql slack_sql slack_expr
     url_sql="$(escapar_sql "${JIRA_URL_BD:-}")"
     email_sql="$(escapar_sql "${JIRA_EMAIL_BD:-}")"
@@ -248,9 +256,11 @@ aplicar_integracao_jira_mysql() {
         slack_expr="NULL"
     fi
 
+    local sql_limpeza="DELETE FROM \`${db_nome}\`.\`integracao\` WHERE codigo_api LIKE 'JIRA-API-KEY-%' OR codigo_api LIKE 'troque_esta_%' OR codigo_api LIKE 'SEU_TOKEN_%';"
     local sql=""
     if [ "${JIRA_ALVO_EMPRESA:-todas}" = "todas" ]; then
         sql="
+${sql_limpeza}
 INSERT INTO \`${db_nome}\`.\`integracao\` (fk_empresa, codigo_api, jira_url, jira_email, jira_project_key, slack_webhook)
 SELECT e.id_empresa, '${token_sql}', '${url_sql}', '${email_sql}', '${proj_sql}', ${slack_expr}
 FROM \`${db_nome}\`.\`empresa\` e
@@ -260,7 +270,7 @@ ON DUPLICATE KEY UPDATE
     jira_url = VALUES(jira_url),
     jira_email = VALUES(jira_email),
     jira_project_key = VALUES(jira_project_key),
-    slack_webhook = COALESCE(VALUES(slack_webhook), slack_webhook);
+    slack_webhook = VALUES(slack_webhook);
 "
     else
         local fk_emp
@@ -270,6 +280,7 @@ ON DUPLICATE KEY UPDATE
             return 1
         fi
         sql="
+${sql_limpeza}
 INSERT INTO \`${db_nome}\`.\`integracao\` (fk_empresa, codigo_api, jira_url, jira_email, jira_project_key, slack_webhook)
 VALUES (${fk_emp}, '${token_sql}', '${url_sql}', '${email_sql}', '${proj_sql}', ${slack_expr})
 ON DUPLICATE KEY UPDATE
@@ -277,12 +288,13 @@ ON DUPLICATE KEY UPDATE
     jira_url = VALUES(jira_url),
     jira_email = VALUES(jira_email),
     jira_project_key = VALUES(jira_project_key),
-    slack_webhook = COALESCE(VALUES(slack_webhook), slack_webhook);
+    slack_webhook = VALUES(slack_webhook);
 "
     fi
 
-    printf '%s\n' "$sql" | docker exec -i trackcommerce-bd bash -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root "${MYSQL_DATABASE:-TrackCommerce}"'
+    printf '%s\n' "$sql" | docker exec -i trackcommerce-bd bash -c "MYSQL_PWD=\"\$MYSQL_ROOT_PASSWORD\" mysql -u root \"${db_nome}\""
     echo "[JIRA/SLACK] Credenciais aplicadas na tabela '${db_nome}.integracao' (alvo: ${JIRA_ALVO_EMPRESA:-todas})."
+    docker exec trackcommerce-bd bash -c "MYSQL_PWD=\"\$MYSQL_ROOT_PASSWORD\" mysql -u root \"${db_nome}\" -e \"SELECT fk_empresa, jira_url, jira_email, jira_project_key, COALESCE(slack_webhook, '') AS slack_webhook FROM integracao ORDER BY fk_empresa;\"" || true
 }
 
 sincronizar_usuario_bd_mysql() {
