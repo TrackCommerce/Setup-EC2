@@ -59,11 +59,23 @@ if [ ! -d "$CAPTURA_DIR/.git" ]; then
     if [ -n "${GITHUB_TOKEN:-}" ]; then
         git -C "$CAPTURA_DIR" remote set-url origin "$REPO_URL"
     fi
-elif [ "${AUTO_PULL,,}" = "true" ]; then
-    echo "[PRICING] CAPTURA_AUTO_PULL=true — atualizando branch $BRANCH..."
-    PULL_URL="$(montar_url_git "$REPO_URL")"
-    git -C "$CAPTURA_DIR" fetch "$PULL_URL" "$BRANCH" || echo "[PRICING AVISO] Falha no git fetch; mantendo código local."
-    git -C "$CAPTURA_DIR" pull --ff-only "$PULL_URL" "$BRANCH" || echo "[PRICING AVISO] Falha no git pull; mantendo código local."
+elif [ -d "$CAPTURA_DIR/.git" ]; then
+    BRANCH_ATUAL="$(git -C "$CAPTURA_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    if [ "$BRANCH_ATUAL" != "$BRANCH" ] || [ "${AUTO_PULL,,}" = "true" ]; then
+        echo "[PRICING] Sincronizando repositório em $CAPTURA_DIR (branch alvo: $BRANCH, atual: ${BRANCH_ATUAL:-desconhecida})..."
+        PULL_URL="$(montar_url_git "$REPO_URL")"
+        if git -C "$CAPTURA_DIR" fetch "$PULL_URL" "$BRANCH"; then
+            if [ "$BRANCH_ATUAL" != "$BRANCH" ]; then
+                git -C "$CAPTURA_DIR" checkout "$BRANCH" 2>/dev/null || git -C "$CAPTURA_DIR" checkout -B "$BRANCH" FETCH_HEAD
+            fi
+            git -C "$CAPTURA_DIR" pull --ff-only "$PULL_URL" "$BRANCH" || echo "[PRICING AVISO] Falha no git pull; mantendo código local."
+            if [ -n "${GITHUB_TOKEN:-}" ]; then
+                git -C "$CAPTURA_DIR" remote set-url origin "$REPO_URL"
+            fi
+        else
+            echo "[PRICING AVISO] Falha no git fetch; mantendo código local."
+        fi
+    fi
 fi
 
 if [ ! -f "$CAPTURA_DIR/pricing.py" ]; then

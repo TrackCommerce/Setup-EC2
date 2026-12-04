@@ -29,12 +29,24 @@ if [ ! -d "$APP_DIR/.git" ]; then
     fi
     echo "[WEB] Instalando dependências Node.js..."
     npm --prefix "$APP_DIR" install --no-audit --no-fund
-elif [ "${AUTO_PULL,,}" = "true" ]; then
-    echo "[WEB] WEB_AUTO_PULL=true — atualizando branch $BRANCH..."
-    PULL_URL="$(montar_url_git "$REPO_URL")"
-    git -C "$APP_DIR" fetch "$PULL_URL" "$BRANCH" || echo "[WEB AVISO] Falha no git fetch; iniciando com código local."
-    git -C "$APP_DIR" pull --ff-only "$PULL_URL" "$BRANCH" || echo "[WEB AVISO] Falha no git pull; iniciando com código local."
-    npm --prefix "$APP_DIR" install --no-audit --no-fund
+elif [ -d "$APP_DIR/.git" ]; then
+    BRANCH_ATUAL="$(git -C "$APP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    if [ "$BRANCH_ATUAL" != "$BRANCH" ] || [ "${AUTO_PULL,,}" = "true" ]; then
+        echo "[WEB] Sincronizando repositório em $APP_DIR (branch alvo: $BRANCH, atual: ${BRANCH_ATUAL:-desconhecida})..."
+        PULL_URL="$(montar_url_git "$REPO_URL")"
+        if git -C "$APP_DIR" fetch "$PULL_URL" "$BRANCH"; then
+            if [ "$BRANCH_ATUAL" != "$BRANCH" ]; then
+                git -C "$APP_DIR" checkout "$BRANCH" 2>/dev/null || git -C "$APP_DIR" checkout -B "$BRANCH" FETCH_HEAD
+            fi
+            git -C "$APP_DIR" pull --ff-only "$PULL_URL" "$BRANCH" || echo "[WEB AVISO] Falha no git pull; iniciando com código local."
+            if [ -n "${GITHUB_TOKEN:-}" ]; then
+                git -C "$APP_DIR" remote set-url origin "$REPO_URL"
+            fi
+            npm --prefix "$APP_DIR" install --no-audit --no-fund
+        else
+            echo "[WEB AVISO] Falha no git fetch; iniciando com código local."
+        fi
+    fi
 fi
 
 if [ ! -d "$APP_DIR/node_modules" ]; then

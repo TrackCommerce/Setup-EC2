@@ -83,14 +83,27 @@ if [ ! -d "$LOG_DIR/.git" ]; then
         git -C "$LOG_DIR" remote set-url origin "$REPO_URL"
     fi
     precisa_compilar="true"
-elif [ "${AUTO_PULL,,}" = "true" ]; then
-    echo "[JAVA] JAVA_AUTO_PULL=true — atualizando branch $BRANCH..."
-    PULL_URL="$(montar_url_git "$REPO_URL")"
-    git -C "$LOG_DIR" fetch "$PULL_URL" "$BRANCH" || echo "[JAVA AVISO] Falha no git fetch; mantendo código local."
-    if git -C "$LOG_DIR" pull --ff-only "$PULL_URL" "$BRANCH"; then
-        precisa_compilar="true"
-    else
-        echo "[JAVA AVISO] Falha no git pull; mantendo código local."
+elif [ -d "$LOG_DIR/.git" ]; then
+    BRANCH_ATUAL="$(git -C "$LOG_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    if [ "$BRANCH_ATUAL" != "$BRANCH" ] || [ "${AUTO_PULL,,}" = "true" ]; then
+        echo "[JAVA] Sincronizando repositório em $LOG_DIR (branch alvo: $BRANCH, atual: ${BRANCH_ATUAL:-desconhecida})..."
+        PULL_URL="$(montar_url_git "$REPO_URL")"
+        if git -C "$LOG_DIR" fetch "$PULL_URL" "$BRANCH"; then
+            if [ "$BRANCH_ATUAL" != "$BRANCH" ]; then
+                git -C "$LOG_DIR" checkout "$BRANCH" 2>/dev/null || git -C "$LOG_DIR" checkout -B "$BRANCH" FETCH_HEAD
+                precisa_compilar="true"
+            fi
+            if git -C "$LOG_DIR" pull --ff-only "$PULL_URL" "$BRANCH"; then
+                precisa_compilar="true"
+            else
+                echo "[JAVA AVISO] Falha no git pull; mantendo código local."
+            fi
+            if [ -n "${GITHUB_TOKEN:-}" ]; then
+                git -C "$LOG_DIR" remote set-url origin "$REPO_URL"
+            fi
+        else
+            echo "[JAVA AVISO] Falha no git fetch; mantendo código local."
+        fi
     fi
 fi
 
