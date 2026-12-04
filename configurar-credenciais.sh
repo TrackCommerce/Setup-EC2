@@ -40,6 +40,10 @@ while [ $# -gt 0 ]; do
             JIRA_TMP_IN="${2:-}"
             shift 2
             ;;
+        --sincronizar-bd)
+            MODO="sincronizar-bd"
+            shift
+            ;;
         *)
             echo "[ERRO] Argumento desconhecido: $1"
             exit 1
@@ -267,6 +271,47 @@ ON DUPLICATE KEY UPDATE
     printf '%s\n' "$sql" | docker exec -i trackcommerce-bd bash -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root "${MYSQL_DATABASE:-TrackCommerce}"'
     echo "[JIRA/SLACK] Credenciais aplicadas na tabela '${db_nome}.integracao' (alvo: ${JIRA_ALVO_EMPRESA:-todas})."
 }
+
+sincronizar_usuario_bd_mysql() {
+    if [ -f "$ENV_FILE" ]; then
+        carregar_env_seguro "$ENV_FILE"
+    fi
+
+    local db_nome="${DB_NAME:-TrackCommerce}"
+    local db_user="${DB_USER:-trackcommerce_app}"
+    local db_pass="${DB_PASSWORD:-}"
+
+    if [ -z "$db_user" ] || [ -z "$db_pass" ]; then
+        echo "[BD AVISO] DB_USER ou DB_PASSWORD ausente no .env; pulando sincronização de usuário MySQL."
+        return 0
+    fi
+
+    if ! aguardar_bd_saudavel; then
+        echo "[ERRO] Não foi possível sincronizar o usuário '${db_user}' no MySQL agora."
+        return 1
+    fi
+
+    local user_sql pass_sql
+    user_sql="$(escapar_sql "$db_user")"
+    pass_sql="$(escapar_sql "$db_pass")"
+
+    local sql="
+CREATE USER IF NOT EXISTS '${user_sql}'@'%' IDENTIFIED BY '${pass_sql}';
+ALTER USER '${user_sql}'@'%' IDENTIFIED BY '${pass_sql}';
+CREATE USER IF NOT EXISTS '${user_sql}'@'localhost' IDENTIFIED BY '${pass_sql}';
+ALTER USER '${user_sql}'@'localhost' IDENTIFIED BY '${pass_sql}';
+GRANT ALL PRIVILEGES ON \`${db_nome}\`.* TO '${user_sql}'@'%';
+GRANT ALL PRIVILEGES ON \`${db_nome}\`.* TO '${user_sql}'@'localhost';
+FLUSH PRIVILEGES;
+"
+    printf '%s\n' "$sql" | docker exec -i trackcommerce-bd bash -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root'
+    echo "[BD] Usuário '${db_user}'@'%' e permissões em '${db_nome}' sincronizados com o .env."
+}
+
+if [ "$MODO" = "sincronizar-bd" ]; then
+    sincronizar_usuario_bd_mysql
+    exit 0
+fi
 
 if [ "$MODO" = "aplicar-jira" ]; then
     aplicar_integracao_jira_mysql "$JIRA_TMP_IN"
@@ -522,6 +567,7 @@ cd "$SCRIPT_DIR"
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
     if perguntar_sim_nao "Deseja aplicar as alterações nos containers agora (docker compose up -d)?" "S"; then
         docker compose up -d
+        sincronizar_usuario_bd_mysql || true
         if [ "$CONFIGURAR_JIRA_BD" = "true" ]; then
             TMP_JIRA_LOCAL="$(mktemp /tmp/tc-jira-XXXXXX.env)"
             trap 'rm -f "$TMP_JIRA_LOCAL"' EXIT

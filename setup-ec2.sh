@@ -229,8 +229,9 @@ fi
 echo "[7/8] Subindo containers com Docker Compose como usuário '${USUARIO_APP}'..."
 su - "$USUARIO_APP" -c "sg docker -c 'cd ${DESTINO_DIR} && docker compose up -d --build'"
 
-# 8. Aplicar credenciais Jira/Slack no MySQL após o banco ficar saudável
-echo "[8/8] Finalizando configuração de integrações no banco de dados..."
+# 8. Sincronizar usuário da aplicação e credenciais Jira/Slack no MySQL após o banco ficar saudável
+echo "[8/8] Finalizando permissões do usuário da aplicação e integrações no banco de dados..."
+bash "${DESTINO_DIR}/configurar-credenciais.sh" --sincronizar-bd || echo "      [AVISO] Não foi possível sincronizar o usuário MySQL agora; rode './configurar-credenciais.sh --sincronizar-bd' depois."
 if [ -n "$TMP_JIRA" ] && [ -f "$TMP_JIRA" ]; then
     bash "${DESTINO_DIR}/configurar-credenciais.sh" --aplicar-jira "$TMP_JIRA"
     rm -f "$TMP_JIRA"
